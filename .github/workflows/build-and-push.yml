@@ -7,9 +7,8 @@ on:
 
 env:
   BASE_IMAGE: php@sha256:0aeb129a60daff2874c5c70fcd9d88cdf3015b4fb4cc7c3f1a32a21e84631036
-  PATCH_SHA256: 5fe57ca6ee96d59b36c6e0ca842843c50884f177bef1e85234cf669b577f5e48
   IMAGE_NAME: php74-alpine
-  TAG: 7.4.33-fpm-alpine3.16-cve2026-109618
+  TAG: 7.4.33-fpm-alpine3.16-cve2026-129289
 
 permissions:
   contents: read
@@ -31,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Verify patch checksum
-        run: echo "${PATCH_SHA256}  patches/7.4-CVE-2026-109618-109619.patch" | sha256sum -c -
+        run: sha256sum -c patches/SHA256SUMS
 
       - uses: docker/setup-buildx-action@v3
 
@@ -96,6 +95,7 @@ jobs:
           docker pull "$IMG"
           docker run --rm "$IMG" php -r 'echo ini_get("max_multipart_body_parts"), PHP_EOL;' | grep -qx -- '-1'
           docker run --rm "$IMG" php-fpm -t
+          docker run --rm "$IMG" php -r 'date_default_timezone_set("UTC"); ini_set("error_log", "/tmp/e.log"); ini_set("log_errors", 1); error_log("x"); echo date("c"), PHP_EOL;'
           docker run --rm "$IMG" php -m | grep -Eqi 'mysqli|pdo_mysql|mbstring|curl|openssl|zlib|sqlite|sodium'
 
   trivy:

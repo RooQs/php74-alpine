@@ -6,7 +6,7 @@ FROM ${BASE}
 
 ARG MAKE_JOBS
 
-COPY patches/7.4-CVE-2026-109618-109619.patch /usr/src/cve.patch
+COPY patches/ /usr/src/cve-patches/
 
 RUN set -eux; \
     apk add --no-cache libedit; \
@@ -16,10 +16,15 @@ RUN set -eux; \
         libsodium-dev argon2-dev; \
     docker-php-source extract; \
     cd /usr/src/php; \
-    patch -p1 --dry-run < /usr/src/cve.patch; \
-    patch -p1 < /usr/src/cve.patch; \
+    for p in /usr/src/cve-patches/*.patch; do \
+        patch -p1 --dry-run < "$p"; \
+        patch -p1 < "$p"; \
+    done; \
     grep -q zend_mm_safe_error_ex Zend/zend_alloc.c; \
     grep -q max_multipart_body_parts main/main.c; \
+    grep -q 'ftruncate() failed' ext/session/mod_files.c; \
+    grep -q 'a partially read STDIN record' main/fastcgi.c; \
+    grep -q 'PG(modules_activated) && EG(active)' main/main.c; \
     export CFLAGS="$PHP_CFLAGS" CPPFLAGS="$PHP_CPPFLAGS" LDFLAGS="$PHP_LDFLAGS"; \
     ./configure \
         --build="$(dpkg-architecture --query DEB_BUILD_GNU_TYPE 2>/dev/null || echo x86_64-alpine-linux-musl)" \
